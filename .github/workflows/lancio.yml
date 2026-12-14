@@ -16,13 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Toujours le même commit de kraken que ce workflow : scripts et workflow restent cohérents.
-      - name: Checkout Kraken
+      # Toujours le même commit de regista que ce workflow : scripts et workflow restent cohérents.
+      - name: Checkout Regista
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/kraken
+          repository: ${{ github.repository_owner }}/regista
           ref: ${{ job.workflow_sha }}
-          path: kraken
+          path: regista
 
       - uses: actions/setup-python@v7
         with:
@@ -31,7 +31,7 @@ jobs:
       - name: Détecter le type de job
         id: detect
         run: |
-          JOB_TYPE=$(python3 kraken/scripts/detect.py .)
+          JOB_TYPE=$(python3 regista/scripts/detect.py .)
           echo "Type détecté : $JOB_TYPE"
           echo "job_type=$JOB_TYPE" >> "$GITHUB_OUTPUT"
 
@@ -45,7 +45,7 @@ jobs:
             exit 0
           fi
           pip install -q pyyaml==6.0.3 jsonschema==4.26.0
-          python3 kraken/scripts/render_dag.py --check --manifest regista.yml
+          python3 regista/scripts/render_dag.py --check --manifest regista.yml
 
 
   lint-test:
@@ -206,12 +206,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Checkout Kraken
+      - name: Checkout Regista
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/kraken
+          repository: ${{ github.repository_owner }}/regista
           ref: ${{ job.workflow_sha }}
-          path: kraken
+          path: regista
 
       # Sujet p.7 : Dockerfile du dépôt (FROM ghcr.io/<groupe>/kraken-<type>) s'il existe,
       # sinon images/<type>/Dockerfile.standalone avec le dépôt comme contexte.
@@ -233,13 +233,13 @@ jobs:
             echo "file=Dockerfile" >> "$GITHUB_OUTPUT"
             echo "Dockerfile du dépôt utilisé (${FIRST})"
           else
-            # Copié hors du contexte de build : le dossier kraken/ ne doit pas finir dans l'image.
-            cp "kraken/images/${JOB_TYPE}/Dockerfile.standalone" "$RUNNER_TEMP/Dockerfile.standalone"
+            # Copié hors du contexte de build : le dossier regista/ ne doit pas finir dans l'image.
+            cp "regista/images/${JOB_TYPE}/Dockerfile.standalone" "$RUNNER_TEMP/Dockerfile.standalone"
             echo "file=$RUNNER_TEMP/Dockerfile.standalone" >> "$GITHUB_OUTPUT"
-            echo "Dockerfile standalone Kraken utilisé (images/${JOB_TYPE})"
+            echo "Dockerfile standalone Regista utilisé (images/${JOB_TYPE})"
           fi
-          # Le contexte de build est la racine du dépôt de job : on en retire le clone de kraken.
-          rm -rf kraken
+          # Le contexte de build est la racine du dépôt de job : on en retire le clone de regista.
+          rm -rf regista
 
       - name: Définir le nom de l'image
         run: |
@@ -345,13 +345,13 @@ jobs:
           fi
 
       # Le code qui manipule la clé de déploiement est celui du workflow appelé, pas la branche par défaut.
-      - name: Kraken repo (render_dag.py)
+      - name: Regista repo (render_dag.py)
         if: steps.manifest.outputs.present == 'true'
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/kraken
+          repository: ${{ github.repository_owner }}/regista
           ref: ${{ job.workflow_sha }}
-          path: kraken
+          path: regista
 
       - name: Vérifier la clé de déploiement
         if: steps.manifest.outputs.present == 'true'
@@ -393,7 +393,7 @@ jobs:
           # Tag SHA (lisible, sujet p.9) + digest (immuable) : Docker tire l'image par son digest.
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}@${DIGEST}"
           pip install -q pyyaml==6.0.3 jsonschema==4.26.0
-          python3 kraken/scripts/render_dag.py \
+          python3 regista/scripts/render_dag.py \
             --manifest regista.yml \
             --dag-id "$DAG_ID" \
             --image "$IMAGE" \
