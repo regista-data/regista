@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/efrei-m2-kraken-bill-carel-hatim/kraken/schema/kraken.schema.json",
-  "title": "Manifeste Kraken (kraken.yml)",
+  "$id": "https://raw.githubusercontent.com/regista-data/regista/v1/schema/regista.schema.json",
+  "title": "Manifeste Regista (regista.yml)",
   "description": "Décrit comment un job est planifié dans Airflow. Voir le sujet, page Manifeste.",
   "type": "object",
   "required": ["schedule"],

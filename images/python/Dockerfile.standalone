@@ -16,7 +16,7 @@ WORKDIR /src
 COPY . .
 RUN rm -rf .git .github .gitignore .dockerignore .venv .pytest_cache .ruff_cache \
     tests docs out output \
-    Dockerfile Makefile README.md pyproject.toml kraken.yml \
+    Dockerfile Makefile README.md pyproject.toml regista.yml \
     requirements.txt requirements-dev.txt \
  && find . -name "__pycache__" -type d -prune -exec rm -rf {} +
 

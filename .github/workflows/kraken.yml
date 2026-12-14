@@ -36,14 +36,14 @@ jobs:
       # Gate bloquant (sujet p.8) : un manifeste invalide fait échouer detect,
       # donc lint-test, build-push et deploy (qui en dépendent) ne tournent pas.
       # Même script et mêmes règles que le deploy : render_dag.py en mode --check.
-      - name: Valider le manifeste kraken.yml
+      - name: Valider le manifeste regista.yml
         run: |
-          if [ ! -f kraken.yml ]; then
-            echo "Pas de kraken.yml : rien à valider (pas de déploiement)"
+          if [ ! -f regista.yml ]; then
+            echo "Pas de regista.yml : rien à valider (pas de déploiement)"
             exit 0
           fi
           pip install -q pyyaml==6.0.3 jsonschema==4.26.0
-          python3 kraken/scripts/render_dag.py --check --manifest kraken.yml
+          python3 kraken/scripts/render_dag.py --check --manifest regista.yml
 
 
   lint-test:
@@ -331,14 +331,14 @@ jobs:
       - uses: actions/checkout@v7
 
       # Sans manifeste, pas de déploiement (sujet p.7) : on s'arrête avant d'avoir
-      # besoin de la clé, pour qu'un dépôt sans kraken.yml ni secret reste vert.
+      # besoin de la clé, pour qu'un dépôt sans regista.yml ni secret reste vert.
       - name: Manifeste présent ?
         id: manifest
         run: |
-          if [ -f kraken.yml ]; then
+          if [ -f regista.yml ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Pas de kraken.yml : pas de déploiement"
+            echo "Pas de regista.yml : pas de déploiement"
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -392,7 +392,7 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}@${DIGEST}"
           pip install -q pyyaml==6.0.3 jsonschema==4.26.0
           python3 kraken/scripts/render_dag.py \
-            --manifest kraken.yml \
+            --manifest regista.yml \
             --dag-id "$DAG_ID" \
             --image "$IMAGE" \
             --commit "$GITHUB_SHA" \

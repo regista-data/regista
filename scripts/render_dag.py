@@ -1,4 +1,4 @@
-"""Génère le DAG Airflow d'un job Kraken à partir de son kraken.yml.
+"""Génère le DAG Airflow d'un job Kraken à partir de son regista.yml.
 
 Deux modes :
 - normal : valide le manifeste puis écrit <out-dir>/<dag-id>.py ;
@@ -14,8 +14,8 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-# Le schéma vit dans le dépôt kraken : scripts/../schema/kraken.schema.json
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "kraken.schema.json"
+# Le schéma vit dans le dépôt kraken : scripts/../schema/regista.schema.json
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "regista.schema.json"
 
 TEMPLATE = """from datetime import datetime, timedelta
 
@@ -62,7 +62,7 @@ IMAGE = re.compile(
 )
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 # Bornes raisonnables pour un job planifié : au plus 24 h de timeout, 10 retries.
-# Mêmes bornes que les "maximum" de schema/kraken.schema.json.
+# Mêmes bornes que les "maximum" de schema/regista.schema.json.
 LIMITS = {
     "retries": (0, 10),
     "retry_delay_minutes": (1, 1440),
@@ -135,7 +135,7 @@ def _check_env(value: object) -> dict:
 
 
 def validate_schema(manifest: object, schema_path: Path = SCHEMA_PATH) -> None:
-    """Valide le manifeste contre schema/kraken.schema.json ; lève ValueError sinon."""
+    """Valide le manifeste contre schema/regista.schema.json ; lève ValueError sinon."""
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     validator = jsonschema.Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(manifest), key=lambda e: list(e.absolute_path))
@@ -144,14 +144,14 @@ def validate_schema(manifest: object, schema_path: Path = SCHEMA_PATH) -> None:
         for error in errors:
             where = ".".join(str(p) for p in error.absolute_path) or "(racine)"
             lines.append(f"  - {where} : {error.message}")
-        raise ValueError("kraken.yml ne respecte pas le schéma :\n" + "\n".join(lines))
+        raise ValueError("regista.yml ne respecte pas le schéma :\n" + "\n".join(lines))
 
 
 def render(manifest: dict | None, dag_id: str, image: str, commit: str) -> str:
     if not isinstance(manifest, dict):
-        raise ValueError("kraken.yml est vide ou n'est pas un dictionnaire")
+        raise ValueError("regista.yml est vide ou n'est pas un dictionnaire")
     if "schedule" not in manifest:
-        raise ValueError("kraken.yml : 'schedule' est obligatoire")
+        raise ValueError("regista.yml : 'schedule' est obligatoire")
     if not DAG_ID.fullmatch(dag_id):
         raise ValueError(f"dag_id invalide : {dag_id!r}")
     image_match = IMAGE.fullmatch(image)

@@ -25,7 +25,7 @@ jobs:
         run: ruff check scripts tests
       - name: Le schéma est lui-même un JSON Schema valide
         run: |
-          python -c "import json, jsonschema; jsonschema.Draft202012Validator.check_schema(json.load(open('schema/kraken.schema.json'))); print('schéma valide')"
+          python -c "import json, jsonschema; jsonschema.Draft202012Validator.check_schema(json.load(open('schema/regista.schema.json'))); print('schéma valide')"
       - name: Tests (detect, render_dag, schéma)
         run: |
           mkdir -p reports

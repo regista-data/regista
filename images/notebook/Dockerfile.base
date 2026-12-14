@@ -32,7 +32,7 @@ ONBUILD RUN if [ -f /tmp/req/requirements.txt ]; then \
 ONBUILD COPY --chown=app:app . /app/
 ONBUILD RUN rm -rf .git .github .gitignore .dockerignore .venv .pytest_cache .ruff_cache \
               .ipynb_checkpoints tests docs out \
-              Dockerfile Makefile README.md pyproject.toml kraken.yml \
+              Dockerfile Makefile README.md pyproject.toml regista.yml \
               requirements.txt requirements-dev.txt \
          && find . -name "__pycache__" -type d -prune -exec rm -rf {} + \
          && mkdir -p /app/output

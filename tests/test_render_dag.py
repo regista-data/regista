@@ -48,7 +48,7 @@ def test_valid_manifests(manifest):
 @pytest.mark.parametrize(
     "manifest",
     [
-        None,  # kraken.yml vide
+        None,  # regista.yml vide
         {"retries": 2},  # schedule manquant
         {"schedule": "tous les jours à 6h", "retries": "deux"},  # dépôt broken-manifest
         {"schedule": "0 6 * *"},  # 4 champs

@@ -20,7 +20,7 @@ WORKDIR /src
 COPY . .
 RUN rm -rf .git .github .gitignore .dockerignore .venv .pytest_cache .ruff_cache \
     tests docs out output target logs dbt_packages \
-    Dockerfile Makefile README.md pyproject.toml kraken.yml .sqlfluff \
+    Dockerfile Makefile README.md pyproject.toml regista.yml .sqlfluff \
     requirements.txt requirements-dev.txt \
  && find . -name "*.duckdb*" -delete
 
