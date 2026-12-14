@@ -88,33 +88,9 @@ jobs:
         uses: ./regista/.github/actions/quality-python
 
       # DBT
-      # Mêmes versions que images/dbt/Dockerfile.* : la CI teste ce que l'image exécutera.
-      # Les dépendances du job (requirements*.txt) ont déjà été installées plus haut.
-      - name: Installer les outils dbt
+      - name: Qualité dbt
         if: needs.detect.outputs.job_type == 'dbt'
-        run: pip install "dbt-core==1.12.7" "dbt-duckdb==1.11.1" "sqlfluff==4.5.0"
-
-      # On lint les dossiers SQL du projet dbt, pas target/, dbt_packages/ ou logs/.
-      # Dialecte imposé par la plateforme (adapter DuckDB, sujet p.5).
-      - name: Lint SQL
-        if: needs.detect.outputs.job_type == 'dbt'
-        run: |
-          dirs=""
-          for d in models macros tests snapshots analyses; do
-            if [ -d "$d" ]; then dirs="$dirs $d"; fi
-          done
-          if [ -z "$dirs" ]; then
-            echo "Aucun dossier SQL à linter"
-            exit 0
-          fi
-          sqlfluff lint $dirs --dialect duckdb
-
-      - name: Construire et tester le projet dbt
-        if: needs.detect.outputs.job_type == 'dbt'
-        env:
-          DBT_PROFILES_DIR: ${{ github.workspace }}
-          DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
-        run: dbt build
+        uses: ./regista/.github/actions/quality-dbt
 
       # NOTEBOOK
       - name: Installer les outils Notebook
@@ -137,13 +113,6 @@ jobs:
           papermill main.ipynb artifacts/main.executed.ipynb
 
       # ARTEFACTS
-      - name: Publier les artefacts dbt
-        uses: actions/upload-artifact@v7
-        if: always() && needs.detect.outputs.job_type == 'dbt'
-        with:
-          name: dbt-artifacts
-          path: target/
-
       - name: Publier le notebook exécuté
         uses: actions/upload-artifact@v7
         if: always() && needs.detect.outputs.job_type == 'notebook'

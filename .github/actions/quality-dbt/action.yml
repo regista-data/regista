@@ -1,0 +1,70 @@
+name: quality-dbt
+description: >
+  Qualité d'un job de type dbt : lint SQL (sqlfluff), dbt build (modèles + tests)
+  et publication des artefacts. Suppose Python et les dépendances du job déjà installés.
+
+runs:
+  using: composite
+  steps:
+    # Mêmes versions que images/dbt/Dockerfile.* : la CI teste ce que l'image exécutera.
+    - name: Installer les outils dbt
+      shell: bash
+      run: pip install "dbt-core==1.12.7" "dbt-duckdb==1.11.1" "sqlfluff==4.5.0"
+
+    # On lint les dossiers SQL du projet dbt, pas target/, dbt_packages/ ou logs/.
+    # Dialecte imposé par la plateforme (adapter DuckDB).
+    - name: Lint SQL
+      shell: bash
+      run: |
+        dirs=""
+        for d in models macros tests snapshots analyses; do
+          if [ -d "$d" ]; then dirs="$dirs $d"; fi
+        done
+        if [ -z "$dirs" ]; then
+          echo "Aucun dossier SQL à linter"
+          exit 0
+        fi
+        sqlfluff lint $dirs --dialect duckdb
+
+    - name: Construire et tester le projet dbt
+      shell: bash
+      env:
+        DBT_PROFILES_DIR: ${{ github.workspace }}
+        DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
+      run: dbt build
+
+    # Résumé lisible directement sur la page du run, à partir de target/run_results.json.
+    # Fichier absent (échec avant dbt build) : on le dit, sans échouer.
+    - name: Résumé dbt
+      if: always()
+      shell: bash
+      run: |
+        {
+          echo "## Résultats dbt"
+          if [ -f target/run_results.json ]; then
+            python3 - <<'PY'
+        import json
+        from collections import Counter
+        results = json.load(open("target/run_results.json"))["results"]
+        counts = Counter(r["status"] for r in results)
+        print("| Statut | Nombre |")
+        print("|---|---|")
+        for status, n in sorted(counts.items()):
+            print(f"| {status} | {n} |")
+        failed = [r["unique_id"] for r in results if r["status"] in ("error", "fail")]
+        if failed:
+            print("\n**En échec :**")
+            for uid in failed:
+                print(f"- `{uid}`")
+        PY
+          else
+            echo "_Pas de résultats dbt pour ce run._"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Publier les artefacts dbt
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: dbt-artifacts
+        path: target/
