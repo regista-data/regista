@@ -1,0 +1,79 @@
+name: quality-python
+description: >
+  Qualité d'un job de type python : lint (ruff), tests unitaires, porte qualité
+  (pytest -m quality) et publication des rapports. Suppose Python et les
+  dépendances du job déjà installés.
+
+runs:
+  using: composite
+  steps:
+    # pytest-cov est fourni par la plateforme : un dépôt de job n'a pas à l'ajouter.
+    - name: Installer les outils Python
+      shell: bash
+      run: pip install ruff pytest pytest-cov==6.2.1
+
+    - name: Lint Python
+      shell: bash
+      run: ruff check .
+
+    # Un dépôt python sans aucun test (pytest : code 5) n'est pas un échec de tests.
+    # On le signale par un avertissement visible dans le run.
+    - name: Tests unitaires du job
+      shell: bash
+      run: |
+        mkdir -p reports
+        set +e
+        pytest -q -m "not quality" --junitxml=reports/junit-unit.xml --cov=app
+        rc=$?
+        set -e
+        if [ "$rc" -eq 5 ]; then
+          echo "::warning::Aucun test unitaire trouvé dans ce dépôt python"
+          exit 0
+        fi
+        exit "$rc"
+
+    # Porte qualité : les contrôles data marqués @pytest.mark.quality.
+    # Un dépôt sans contrôle qualité (pytest : code 5, aucun test collecté) n'est pas bloqué.
+    - name: Porte qualité (pytest -m quality)
+      shell: bash
+      run: |
+        set +e
+        pytest -q -m quality --junitxml=reports/junit-quality.xml \
+          --cov=app --cov-append --cov-report=xml
+        rc=$?
+        set -e
+        if [ "$rc" -eq 5 ]; then
+          echo "Aucun contrôle marqué 'quality' : porte qualité non appliquée à ce dépôt"
+          exit 0
+        fi
+        exit "$rc"
+
+    # Résumé lisible directement sur la page du run, sans télécharger d'artefact.
+    # .coverage absent (échec avant les tests) ou vide (aucun test) : on le dit, sans échouer.
+    - name: Résumé de couverture
+      if: always()
+      shell: bash
+      run: |
+        {
+          echo "## Couverture Python"
+          if [ -f .coverage ] && coverage report --format=markdown > /tmp/coverage.md 2>/dev/null; then
+            cat /tmp/coverage.md
+          else
+            echo "_Pas de données de couverture pour ce run._"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    # test-report : JUnit des tests unitaires ET de la porte qualité.
+    - name: Publier les rapports de tests
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-report
+        path: reports/
+
+    - name: Publier la couverture
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage-report
+        path: coverage.xml
