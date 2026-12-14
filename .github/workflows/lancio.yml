@@ -1,4 +1,6 @@
-name: kraken
+# Lancio : la longue passe du regista. Workflow réutilisable appelé par les dépôts
+# de jobs ; il détecte le type du job, valide regista.yml, construit l'image et déploie le DAG.
+name: lancio
 
 on:
   workflow_call:

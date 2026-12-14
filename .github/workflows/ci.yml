@@ -1,8 +1,8 @@
-# CI du dépôt kraken lui-même (à ne pas confondre avec kraken.yml, le workflow
-# réutilisable appelé par les dépôts de jobs). Ces checks sont exigés par le ruleset
+# CI du dépôt regista lui-même (le workflow réutilisable appelé par les dépôts de
+# jobs est lancio.yml). Ces checks sont exigés par le ruleset
 # de main : une PR qui casse detect, render_dag, le schéma ou une image de base
 # ne peut pas être fusionnée.
-name: kraken-ci
+name: regista-ci
 
 on:
   push:
