@@ -37,15 +37,16 @@ jobs:
           path: reports/
 
   # Lint des workflows : syntaxe, needs:, expressions ${{ }} et scripts run: (shellcheck).
-  # Version figée ; la config (faux positifs connus) est dans .github/actionlint.yaml.
+  # Version figée.
   workflows:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Installer actionlint
         run: bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+      # job.workflow_sha est documenté par GitHub mais inconnu d'actionlint (rhysd/actionlint#757).
       - name: actionlint
-        run: ./actionlint -color
+        run: ./actionlint -color -ignore 'property "workflow_sha" is not defined'
 
   # Sujet p.6 : une image de base doit se construire seule, sans contexte.
   base-images:
