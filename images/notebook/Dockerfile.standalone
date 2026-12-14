@@ -1,4 +1,4 @@
-# Kraken — image standalone pour un job de type notebook.
+# Regista — image standalone pour un job de type notebook.
 # Le contexte de build est le dépôt du job (qui n'a pas de Dockerfile) :
 #   docker build -f images/notebook/Dockerfile.standalone -t mon-job <chemin_du_depot_job>
 # Exécution : papermill main.ipynb output/main.out.ipynb

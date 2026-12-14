@@ -29,7 +29,7 @@ jobs:
       - name: Build and publish base images
         run: |
           for type in python dbt notebook; do
-            IMAGE="ghcr.io/${{ github.repository_owner }}/kraken-${type}"
+            IMAGE="ghcr.io/${{ github.repository_owner }}/regista-${type}"
 
             # Sans contexte (sujet p.6) : le Dockerfile est lu sur l'entrée standard.
             docker build \

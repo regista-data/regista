@@ -213,7 +213,7 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: regista
 
-      # Sujet p.7 : Dockerfile du dépôt (FROM ghcr.io/<groupe>/kraken-<type>) s'il existe,
+      # Sujet p.7 : Dockerfile du dépôt (FROM ghcr.io/<groupe>/regista-<type>) s'il existe,
       # sinon images/<type>/Dockerfile.standalone avec le dépôt comme contexte.
       - name: Déterminer le Dockerfile
         id: dockerfile
@@ -225,7 +225,7 @@ jobs:
           if [ -f Dockerfile ]; then
             # Première instruction (hors commentaires et lignes vides) : FROM de la base du bon type.
             FIRST=$(grep -vE '^[[:space:]]*(#|$)' Dockerfile | head -n 1)
-            BASE="ghcr.io/${OWNER,,}/kraken-${JOB_TYPE}"
+            BASE="ghcr.io/${OWNER,,}/regista-${JOB_TYPE}"
             if ! echo "$FIRST" | grep -qiE "^FROM[[:space:]]+${BASE//./\\.}(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?[[:space:]]*$"; then
               echo "::error::Le Dockerfile du dépôt doit commencer par 'FROM ${BASE}' (type détecté : ${JOB_TYPE}). Trouvé : ${FIRST}"
               exit 1

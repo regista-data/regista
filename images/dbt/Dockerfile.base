@@ -1,8 +1,8 @@
-# Kraken — image de BASE pour un job de type dbt (adapter DuckDB).
+# Regista — image de BASE pour un job de type dbt (adapter DuckDB).
 # Se construit seule, sans contexte :
-#   docker build -t kraken-dbt - < images/dbt/Dockerfile.base
+#   docker build -t regista-dbt - < images/dbt/Dockerfile.base
 # Un dépôt de job peut alors se contenter de :
-#   FROM ghcr.io/efrei-m2-kraken-bill-carel-hatim/kraken-dbt
+#   FROM ghcr.io/regista-data/regista-dbt
 # Les instructions ONBUILD s'exécutent pendant le build du JOB, pas de la base.
 
 FROM python:3.12-slim

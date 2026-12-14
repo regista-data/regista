@@ -45,4 +45,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: docker build - < images/${{ matrix.type }}/Dockerfile.base
-        run: docker build -t "kraken-${{ matrix.type }}" - < "images/${{ matrix.type }}/Dockerfile.base"
+        run: docker build -t "regista-${{ matrix.type }}" - < "images/${{ matrix.type }}/Dockerfile.base"

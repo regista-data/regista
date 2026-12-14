@@ -1,8 +1,8 @@
-# Kraken — image de BASE pour un job de type notebook.
+# Regista — image de BASE pour un job de type notebook.
 # Se construit seule, sans contexte :
-#   docker build -t kraken-notebook - < images/notebook/Dockerfile.base
+#   docker build -t regista-notebook - < images/notebook/Dockerfile.base
 # Un dépôt de job peut alors se contenter de :
-#   FROM ghcr.io/efrei-m2-kraken-bill-carel-hatim/kraken-notebook
+#   FROM ghcr.io/regista-data/regista-notebook
 # Les instructions ONBUILD s'exécutent pendant le build du JOB, pas de la base.
 
 FROM python:3.12-slim

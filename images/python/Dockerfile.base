@@ -1,8 +1,8 @@
-# Kraken — image de BASE pour un job de type python.
+# Regista — image de BASE pour un job de type python.
 # Se construit seule, sans contexte :
-#   docker build -t kraken-python - < images/python/Dockerfile.base
+#   docker build -t regista-python - < images/python/Dockerfile.base
 # Un dépôt de job peut alors se contenter de :
-#   FROM ghcr.io/efrei-m2-kraken-bill-carel-hatim/kraken-python
+#   FROM ghcr.io/regista-data/regista-python
 # Les instructions ONBUILD s'exécutent pendant le build du JOB, pas de la base.
 
 FROM python:3.12-slim
