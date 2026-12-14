@@ -44,9 +44,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Installer actionlint
         run: bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
-      # job.workflow_sha est documenté par GitHub mais inconnu d'actionlint (rhysd/actionlint#757).
+      # job.workflow_sha et job.workflow_repository sont documentés par GitHub mais
+      # inconnus d'actionlint (rhysd/actionlint#757).
       - name: actionlint
-        run: ./actionlint -color -ignore 'property "workflow_sha" is not defined'
+        run: ./actionlint -color -ignore 'property "workflow_(sha|repository)" is not defined'
 
   # Sujet p.6 : une image de base doit se construire seule, sans contexte.
   base-images:

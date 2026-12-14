@@ -20,7 +20,7 @@ jobs:
       - name: Checkout Regista
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/regista
+          repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: regista
 
@@ -62,7 +62,7 @@ jobs:
       - name: Actions Regista
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/regista
+          repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: regista
           sparse-checkout: .github/actions/
@@ -113,7 +113,7 @@ jobs:
       - name: Checkout Regista
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/regista
+          repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: regista
 
@@ -253,7 +253,7 @@ jobs:
         if: steps.manifest.outputs.present == 'true'
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/regista
+          repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: regista
 
