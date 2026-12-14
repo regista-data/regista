@@ -117,15 +117,18 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: regista
 
-      # Sujet p.7 : Dockerfile du dépôt (FROM ghcr.io/<groupe>/regista-<type>) s'il existe,
+      # Dockerfile du dépôt (FROM ghcr.io/<propriétaire de regista>/regista-<type>) s'il existe,
       # sinon images/<type>/Dockerfile.standalone avec le dépôt comme contexte.
+      # Les images de base sont publiées par publish-base-images.yml dans le dépôt regista :
+      # leur propriétaire est celui de regista (job.workflow_repository), pas celui du job.
       - name: Déterminer le Dockerfile
         id: dockerfile
         env:
           JOB_TYPE: ${{ needs.detect.outputs.job_type }}
-          OWNER: ${{ github.repository_owner }}
+          REGISTA_REPO: ${{ job.workflow_repository }}
         run: |
           set -euo pipefail
+          OWNER="${REGISTA_REPO%%/*}"
           if [ -f Dockerfile ]; then
             # Première instruction (hors commentaires et lignes vides) : FROM de la base du bon type.
             FIRST=$(grep -vE '^[[:space:]]*(#|$)' Dockerfile | head -n 1)
