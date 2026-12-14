@@ -93,33 +93,9 @@ jobs:
         uses: ./regista/.github/actions/quality-dbt
 
       # NOTEBOOK
-      - name: Installer les outils Notebook
+      - name: Qualité Notebook
         if: needs.detect.outputs.job_type == 'notebook'
-        # papermill et ipykernel : mêmes versions que images/notebook/Dockerfile.*
-        run: pip install nbqa ruff "papermill==2.6.0" "ipykernel==6.29.5"
-
-      - name: Enregistrer le kernel Python
-        if: needs.detect.outputs.job_type == 'notebook'
-        run: python -m ipykernel install --user --name python3
-
-      - name: Lint Notebook
-        if: needs.detect.outputs.job_type == 'notebook'
-        run: nbqa ruff main.ipynb
-
-      - name: Exécuter le notebook
-        if: needs.detect.outputs.job_type == 'notebook'
-        run: |
-          mkdir -p artifacts
-          papermill main.ipynb artifacts/main.executed.ipynb
-
-      # ARTEFACTS
-      - name: Publier le notebook exécuté
-        uses: actions/upload-artifact@v7
-        if: always() && needs.detect.outputs.job_type == 'notebook'
-        with:
-          name: notebook-executed
-          path: artifacts/main.executed.ipynb
-
+        uses: ./regista/.github/actions/quality-notebook
 
   build-push:
     needs: [detect, lint-test]
