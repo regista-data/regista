@@ -36,7 +36,7 @@ jobs:
           echo "job_type=$JOB_TYPE" >> "$GITHUB_OUTPUT"
 
       # Gate bloquant (sujet p.8) : un manifeste invalide fait échouer detect,
-      # donc lint-test, build-push et deploy (qui en dépendent) ne tournent pas.
+      # donc quality, build-push et deploy (qui en dépendent) ne tournent pas.
       # Même script et mêmes règles que le deploy : render_dag.py en mode --check.
       - name: Valider le manifeste regista.yml
         run: |
@@ -48,7 +48,7 @@ jobs:
           python3 regista/scripts/render_dag.py --check --manifest regista.yml
 
 
-  lint-test:
+  quality:
     needs: detect
     runs-on: ubuntu-latest
     permissions:
@@ -98,7 +98,7 @@ jobs:
         uses: ./regista/.github/actions/quality-notebook
 
   build-push:
-    needs: [detect, lint-test]
+    needs: [detect, quality]
     runs-on: ubuntu-latest
     permissions:
       contents: read
