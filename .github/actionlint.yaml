@@ -1,0 +1,7 @@
+# Configuration d'actionlint (job "workflows" de ci.yml).
+paths:
+  .github/workflows/lancio.yml:
+    ignore:
+      # job.workflow_sha est documenté par GitHub mais pas encore connu d'actionlint 1.7.12
+      # (https://github.com/rhysd/actionlint/issues/757). À retirer quand actionlint le supporte.
+      - 'property "workflow_sha" is not defined'

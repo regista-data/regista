@@ -36,6 +36,17 @@ jobs:
           name: kraken-test-report
           path: reports/
 
+  # Lint des workflows : syntaxe, needs:, expressions ${{ }} et scripts run: (shellcheck).
+  # Version figée ; la config (faux positifs connus) est dans .github/actionlint.yaml.
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installer actionlint
+        run: bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+      - name: actionlint
+        run: ./actionlint -color
+
   # Sujet p.6 : une image de base doit se construire seule, sans contexte.
   base-images:
     runs-on: ubuntu-latest
