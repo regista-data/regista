@@ -19,20 +19,27 @@ JOB_TYPES = {
 }
 
 NO_TYPE = (
-    "regista: aucun type détecté — il faut à la racine dbt_project.yml (dbt), "
+    "regista: aucun type détecté - il faut à la racine dbt_project.yml (dbt), "
     "main.ipynb (notebook) ou requirements.txt + app/main.py (python)."
 )
+
+
+def has_all_files(context: Path, required_files: list[str]) -> bool:
+    """Vrai si chaque fichier requis existe dans le dépôt."""
+    for file in required_files:
+        if not (context / file).is_file():
+            return False
+    return True
 
 
 def detect_job_type(context: Path) -> str:
     if not context.is_dir():
         raise ValueError(f"regista: le contexte n'est pas un répertoire valide : {context}")
 
-    detected = [
-        job_type
-        for job_type, required_files in JOB_TYPES.items()
-        if all((context / file).is_file() for file in required_files)
-    ]
+    detected = []
+    for job_type, required_files in JOB_TYPES.items():
+        if has_all_files(context, required_files):
+            detected.append(job_type)
 
     if len(detected) == 0:
         raise ValueError(NO_TYPE)
