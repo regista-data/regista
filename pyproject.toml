@@ -1,0 +1,7 @@
+# Configuration des outils du dépôt regista.
+
+[tool.pytest.ini_options]
+# Les tests importent scripts.detect et scripts.render_dag depuis la racine du dépôt :
+# sans ça, un simple `pytest` ne trouve pas le module `scripts`.
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,327 @@
+# Lancio : la longue passe du regista. Workflow réutilisable appelé par les dépôts
+# de jobs ; il détecte le type du job, valide regista.yml, construit l'image et déploie le DAG.
+name: lancio
+
+on:
+  workflow_call:
+    secrets:
+      REGISTA_DEPLOY_KEY:
+        required: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      job_type: ${{ steps.detect.outputs.job_type }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Toujours le même commit de regista que ce workflow : scripts et workflow restent cohérents.
+      - name: Checkout Regista
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: regista
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Détecter le type de job
+        id: detect
+        run: |
+          JOB_TYPE=$(python3 regista/scripts/detect.py .)
+          echo "Type détecté : $JOB_TYPE"
+          echo "job_type=$JOB_TYPE" >> "$GITHUB_OUTPUT"
+
+      # Gate bloquant (sujet p.8) : un manifeste invalide fait échouer detect,
+      # donc quality, build-push et deploy (qui en dépendent) ne tournent pas.
+      # Même script et mêmes règles que le deploy : render_dag.py en mode --check.
+      - name: Valider le manifeste regista.yml
+        run: |
+          if [ ! -f regista.yml ]; then
+            echo "Pas de regista.yml : rien à valider (pas de déploiement)"
+            exit 0
+          fi
+          pip install -q pyyaml==6.0.3 jsonschema==4.26.0
+          python3 regista/scripts/render_dag.py --check --manifest regista.yml
+
+
+  quality:
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Actions de qualité de regista, au même commit que ce workflow. Seul .github/actions/
+      # est récupéré : ruff et pytest ne doivent pas analyser le code de regista.
+      - name: Actions Regista
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: regista
+          sparse-checkout: .github/actions/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances du job
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          fi
+
+      # PYTHON
+      - name: Qualité Python
+        if: needs.detect.outputs.job_type == 'python'
+        uses: ./regista/.github/actions/quality-python
+
+      # DBT
+      - name: Qualité dbt
+        if: needs.detect.outputs.job_type == 'dbt'
+        uses: ./regista/.github/actions/quality-dbt
+
+      # NOTEBOOK
+      - name: Qualité Notebook
+        if: needs.detect.outputs.job_type == 'notebook'
+        uses: ./regista/.github/actions/quality-notebook
+
+  build-push:
+    needs: [detect, quality]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # Le digest est transmis au job deploy, qui épingle l'image du DAG dessus.
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Checkout Regista
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: regista
+
+      # Dockerfile du dépôt (FROM ghcr.io/<propriétaire de regista>/regista-<type>) s'il existe,
+      # sinon images/<type>/Dockerfile.standalone avec le dépôt comme contexte.
+      # Les images de base sont publiées par publish-base-images.yml dans le dépôt regista :
+      # leur propriétaire est celui de regista (job.workflow_repository), pas celui du job.
+      - name: Déterminer le Dockerfile
+        id: dockerfile
+        env:
+          JOB_TYPE: ${{ needs.detect.outputs.job_type }}
+          REGISTA_REPO: ${{ job.workflow_repository }}
+        run: |
+          set -euo pipefail
+          OWNER="${REGISTA_REPO%%/*}"
+          if [ -f Dockerfile ]; then
+            # Première instruction (hors commentaires et lignes vides) : FROM de la base du bon type.
+            FIRST=$(grep -vE '^[[:space:]]*(#|$)' Dockerfile | head -n 1)
+            BASE="ghcr.io/${OWNER,,}/regista-${JOB_TYPE}"
+            if ! echo "$FIRST" | grep -qiE "^FROM[[:space:]]+${BASE//./\\.}(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?[[:space:]]*$"; then
+              echo "::error::Le Dockerfile du dépôt doit commencer par 'FROM ${BASE}' (type détecté : ${JOB_TYPE}). Trouvé : ${FIRST}"
+              exit 1
+            fi
+            echo "file=Dockerfile" >> "$GITHUB_OUTPUT"
+            echo "Dockerfile du dépôt utilisé (${FIRST})"
+          else
+            # Copié hors du contexte de build : le dossier regista/ ne doit pas finir dans l'image.
+            cp "regista/images/${JOB_TYPE}/Dockerfile.standalone" "$RUNNER_TEMP/Dockerfile.standalone"
+            echo "file=$RUNNER_TEMP/Dockerfile.standalone" >> "$GITHUB_OUTPUT"
+            echo "Dockerfile standalone Regista utilisé (images/${JOB_TYPE})"
+          fi
+          # Le contexte de build est la racine du dépôt de job : on en retire le clone de regista.
+          rm -rf regista
+
+      - name: Définir le nom de l'image
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Connexion à GHCR
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 1. Construire l'image en local, sans la pousser : elle doit d'abord passer le scan.
+      - name: Construire l'image (sans push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ steps.dockerfile.outputs.file }}
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      # 2. Bonus : scan Trivy, gate bloquant (PR comme main).
+      #    - bloque : vulnérabilité CRITICAL qui a un correctif (--ignore-unfixed) ;
+      #    - rapporte sans bloquer : HIGH (l'image officielle python:3.12-slim en a,
+      #      on ne peut pas les corriger dans le job) → artefact trivy-report.
+      #    Image officielle aquasec/trivy épinglée par digest, plutôt qu'une action tierce.
+      - name: Scan Trivy (gate CRITICAL)
+        env:
+          TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          TARGET: ${{ env.IMAGE }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # Hors du dépôt : le rapport ne doit pas entrer dans le contexte du build de l'étape 3.
+          REPORT="$RUNNER_TEMP/trivy-report"
+          mkdir -p "$REPORT" "$HOME/.cache/trivy"
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+              -v "$REPORT:/report" \
+              "$TRIVY" image --quiet --scanners vuln "$@" "$TARGET"
+          }
+          # Rapport complet (HIGH + CRITICAL) pour l'artefact, ne bloque pas.
+          trivy --severity HIGH,CRITICAL --format table --output /report/trivy.txt
+          cat "$REPORT/trivy.txt"
+          # Gate : code de sortie 1 s'il reste une CRITICAL corrigeable.
+          if ! trivy --severity CRITICAL --ignore-unfixed --exit-code 1 --format table; then
+            echo "::error::Trivy : vulnérabilité CRITICAL corrigeable dans l'image. Mets à jour la dépendance indiquée (colonne Fixed Version)."
+            exit 1
+          fi
+          echo "Trivy : aucune vulnérabilité CRITICAL corrigeable"
+
+      - name: Publier le rapport Trivy
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report
+          path: ${{ runner.temp }}/trivy-report/
+
+      # 3. Seulement sur main et seulement si le scan est passé : on pousse sur GHCR.
+      #    Même contexte et mêmes instructions : les couches viennent du cache du build 1.
+      #    id: build → steps.build.outputs.digest = digest de l'image poussée (sha256:…).
+      - name: Publier l'image sur GHCR
+        id: build
+        if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ steps.dockerfile.outputs.file }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  deploy:
+    needs: build-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: regista-deploy-${{ github.repository_owner }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      # Sans manifeste, pas de déploiement (sujet p.7) : on s'arrête avant d'avoir
+      # besoin de la clé, pour qu'un dépôt sans regista.yml ni secret reste vert.
+      - name: Manifeste présent ?
+        id: manifest
+        run: |
+          if [ -f regista.yml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pas de regista.yml : pas de déploiement"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Le code qui manipule la clé de déploiement est celui du workflow appelé, pas la branche par défaut.
+      - name: Regista repo (render_dag.py)
+        if: steps.manifest.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: regista
+
+      - name: Vérifier la clé de déploiement
+        if: steps.manifest.outputs.present == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.REGISTA_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::REGISTA_DEPLOY_KEY est vide ou inaccessible"
+            exit 1
+          fi
+          echo "Clé de déploiement bien transmise"
+
+      - name: deployments repo (deploy key)
+        if: steps.manifest.outputs.present == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/deployments
+          ssh-key: ${{ secrets.REGISTA_DEPLOY_KEY }}
+          path: deployments
+
+      - name: Rendre le DAG et le pousser
+        if: steps.manifest.outputs.present == 'true'
+        env:
+          DAG_ID: ${{ github.event.repository.name }}
+          DIGEST: ${{ needs.build-push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          # Seul le dernier commit de main est déployé : relancer un vieux run ne fait pas
+          # revenir en arrière. Le rollback passe par un git revert (sujet p.9).
+          LAST=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$LAST" != "$GITHUB_SHA" ]; then
+            echo "ERREUR : ${GITHUB_SHA} n'est pas le dernier commit de main (${LAST}). Suis le dernier run ; pour revenir en arrière : git revert."
+            exit 1
+          fi
+          if [ -z "$DIGEST" ]; then
+            echo "ERREUR : digest de l'image absent (build-push)"
+            exit 1
+          fi
+          # Tag SHA (lisible, sujet p.9) + digest (immuable) : Docker tire l'image par son digest.
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}@${DIGEST}"
+          pip install -q pyyaml==6.0.3 jsonschema==4.26.0
+          python3 regista/scripts/render_dag.py \
+            --manifest regista.yml \
+            --dag-id "$DAG_ID" \
+            --image "$IMAGE" \
+            --commit "$GITHUB_SHA" \
+            --out-dir deployments/dags
+          cd deployments
+          git config user.name "regista-bot"
+          git config user.email "regista-bot@users.noreply.github.com"
+          git add dags/
+          if git diff --cached --quiet; then
+            echo "DAG inchangé"
+            exit 0
+          fi
+          git commit -m "deploy ${DAG_ID} ${GITHUB_SHA}"
+          for essai in 1 2 3; do
+            if git pull --rebase -q origin main && git push -q origin HEAD:main; then
+              echo "DAG poussé (essai $essai)"
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "Échec du push vers deployments après 3 essais"
+          exit 1

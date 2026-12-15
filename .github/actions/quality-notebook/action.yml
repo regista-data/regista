@@ -1,0 +1,70 @@
+name: quality-notebook
+description: >
+  Qualité d'un job de type notebook : lint (nbqa + ruff), exécution complète de
+  main.ipynb (papermill) et publication du notebook exécuté. Suppose Python et
+  les dépendances du job déjà installés.
+
+runs:
+  using: composite
+  steps:
+    # papermill et ipykernel : mêmes versions que images/notebook/Dockerfile.*
+    - name: Installer les outils Notebook
+      shell: bash
+      run: pip install nbqa ruff "papermill==2.6.0" "ipykernel==6.29.5"
+
+    - name: Enregistrer le kernel Python
+      shell: bash
+      run: python -m ipykernel install --user --name python3
+
+    - name: Lint Notebook
+      shell: bash
+      run: nbqa ruff main.ipynb
+
+    - name: Exécuter le notebook
+      shell: bash
+      run: |
+        mkdir -p artifacts
+        papermill main.ipynb artifacts/main.executed.ipynb
+
+    # Résumé lisible directement sur la page du run, à partir des métadonnées que
+    # papermill écrit dans le notebook exécuté (même en cas d'échec d'une cellule).
+    # Notebook absent (échec avant l'exécution) : on le dit, sans échouer.
+    - name: Résumé notebook
+      if: always()
+      shell: bash
+      run: |
+        {
+          echo "## Exécution du notebook"
+          if [ -f artifacts/main.executed.ipynb ]; then
+            python3 - <<'PY'
+        import json
+        nb = json.load(open("artifacts/main.executed.ipynb"))
+        meta = nb.get("metadata", {}).get("papermill", {})
+        code_cells = [c for c in nb.get("cells", []) if c.get("cell_type") == "code"]
+        failed = meta.get("exception")
+        duration = meta.get("duration")
+        print("| | |")
+        print("|---|---|")
+        print(f"| Statut | {'❌ échec' if failed else '✅ succès'} |")
+        print(f"| Cellules de code | {len(code_cells)} |")
+        if duration is not None:
+            print(f"| Durée | {duration:.1f} s |")
+        if failed:
+            for i, cell in enumerate(code_cells, 1):
+                errors = [o for o in cell.get("outputs", []) if o.get("output_type") == "error"]
+                if errors:
+                    e = errors[0]
+                    print(f"\n**Cellule {i} :** `{e.get('ename')}: {e.get('evalue')}`")
+                    break
+        PY
+          else
+            echo "_Le notebook n'a pas été exécuté pendant ce run._"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Publier le notebook exécuté
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: notebook-executed
+        path: artifacts/main.executed.ipynb
