@@ -29,11 +29,11 @@ jobs:
       - name: Tests (detect, render_dag, schéma)
         run: |
           mkdir -p reports
-          pytest -q --junitxml=reports/junit-kraken.xml
+          pytest -q --junitxml=reports/junit-regista.xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: kraken-test-report
+          name: regista-test-report
           path: reports/
 
   # Lint des workflows : syntaxe, needs:, expressions ${{ }} et scripts run: (shellcheck).

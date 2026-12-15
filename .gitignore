@@ -1,0 +1,5 @@
+# Caches et sorties locales, jamais versionnés.
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+reports/
