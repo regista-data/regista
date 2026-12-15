@@ -53,7 +53,7 @@ CRON_NAMES = {
 # Un élément de champ cron : *, n ou n-m, suivi éventuellement d'un pas /k (k >= 1).
 CRON_TOKEN = re.compile(r"(\*|[0-9]+(-[0-9]+)?)(/[1-9][0-9]*)?")
 DAG_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
-# Image épinglée par son tag SHA (sujet p.9) ET par son digest : un tag GHCR peut être
+# Image épinglée par son tag SHA ET par son digest : un tag GHCR peut être
 # réécrit, un digest non. Docker tire l'image par le digest ; le tag reste lisible.
 IMAGE = re.compile(
     r"^(?P<name>[a-z0-9.-]+(/[a-z0-9._-]+)+)"

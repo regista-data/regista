@@ -1,4 +1,4 @@
-"""Détecte le type d'un dépôt de job Regista : dbt, notebook ou python (sujet p.5).
+"""Détecte le type d'un dépôt de job Regista : dbt, notebook ou python.
 
 Usage : python scripts/detect.py <chemin_du_depot>
 
@@ -45,7 +45,7 @@ def detect_job_type(context: Path) -> str:
         raise ValueError(NO_TYPE)
 
     if len(detected) > 1:
-        # Format du sujet p.5 :
+        # Exemple :
         # regista: 2 types détectés (dbt, python) — un dépôt doit correspondre à exactement un type.
         raise ValueError(
             f"regista: {len(detected)} types détectés ({', '.join(detected)}) — "

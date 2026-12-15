@@ -31,7 +31,7 @@ jobs:
           for type in python dbt notebook; do
             IMAGE="ghcr.io/${{ github.repository_owner }}/regista-${type}"
 
-            # Sans contexte (sujet p.6) : le Dockerfile est lu sur l'entrée standard.
+            # Sans contexte : le Dockerfile est lu sur l'entrée standard.
             docker build \
               -t "${IMAGE}:latest" \
               -t "${IMAGE}:${GITHUB_SHA}" \

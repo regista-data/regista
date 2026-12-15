@@ -49,7 +49,7 @@ jobs:
       - name: actionlint
         run: ./actionlint -color -ignore 'property "workflow_(sha|repository)" is not defined'
 
-  # Sujet p.6 : une image de base doit se construire seule, sans contexte.
+  # Une image de base doit se construire seule, sans contexte.
   base-images:
     runs-on: ubuntu-latest
     strategy:

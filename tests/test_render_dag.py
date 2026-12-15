@@ -93,7 +93,7 @@ def test_dag_is_valid_python_and_pins_image():
     "image",
     [
         f"ghcr.io/org/job:{SHA}",  # pas de digest
-        f"ghcr.io/org/job@{DIGEST}",  # pas de tag SHA (sujet p.9)
+        f"ghcr.io/org/job@{DIGEST}",  # pas de tag SHA
         f"ghcr.io/org/job:latest@{DIGEST}",  # tag qui n'est pas le commit
         f"ghcr.io/Org/job:{SHA}@{DIGEST}",  # majuscules refusées par GHCR
     ],

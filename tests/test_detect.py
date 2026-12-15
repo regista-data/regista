@@ -27,7 +27,7 @@ def test_detect_notebook_job(tmp_path):
 
 
 def test_notebook_with_requirements_is_still_notebook(tmp_path):
-    # requirements.txt est optionnel pour un notebook (sujet p.5) : pas de faux « python ».
+    # requirements.txt est optionnel pour un notebook : pas de faux « python ».
     (tmp_path / "main.ipynb").touch()
     (tmp_path / "requirements.txt").touch()
     assert detect_job_type(tmp_path) == "notebook"
@@ -54,7 +54,7 @@ def test_files_in_subfolder_are_ignored(tmp_path):
     assert detect_job_type(tmp_path) == "python"
 
 
-def test_multiple_job_types_message_matches_subject(tmp_path):
+def test_multiple_job_types_message(tmp_path):
     make_python(tmp_path)
     (tmp_path / "dbt_project.yml").touch()
     expected = (
