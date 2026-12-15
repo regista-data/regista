@@ -1,4 +1,4 @@
-"""Génère le DAG Airflow d'un job Kraken à partir de son regista.yml.
+"""Génère le DAG Airflow d'un job Regista à partir de son regista.yml.
 
 Deux modes :
 - normal : valide le manifeste puis écrit <out-dir>/<dag-id>.py ;
@@ -14,7 +14,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-# Le schéma vit dans le dépôt kraken : scripts/../schema/regista.schema.json
+# Le schéma vit dans le dépôt regista : scripts/../schema/regista.schema.json
 SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema" / "regista.schema.json"
 
 TEMPLATE = """from datetime import datetime, timedelta
@@ -28,7 +28,7 @@ with DAG(
     start_date=datetime(2026, 11, 1),
     catchup=False,
     default_args={{"retries": {retries}, "retry_delay": timedelta(minutes={retry_delay})}},
-    tags=["kraken", {commit_tag}],
+    tags=["regista", {commit_tag}],
 ):
     DockerOperator(
         task_id="run_job",
@@ -72,7 +72,7 @@ LIMITS = {
 # Valeurs factices pour --check : elles satisfont DAG_ID, IMAGE et COMMIT.
 CHECK_DAG_ID = "check"
 CHECK_COMMIT = "0000000"
-CHECK_IMAGE = f"ghcr.io/kraken/check:{CHECK_COMMIT}@sha256:{'0' * 64}"
+CHECK_IMAGE = f"ghcr.io/regista/check:{CHECK_COMMIT}@sha256:{'0' * 64}"
 
 
 def _check_cron_field(token: str, low: int, high: int, value: str) -> None:

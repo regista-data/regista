@@ -80,9 +80,9 @@ def test_invalid_manifests(manifest):
 
 
 def test_dag_is_valid_python_and_pins_image():
-    code = render(BASE, "kraken-bootstrap", IMAGE, SHA)
+    code = render(BASE, "regista-bootstrap", IMAGE, SHA)
     ast.parse(code)
-    assert "dag_id='kraken-bootstrap'" in code
+    assert "dag_id='regista-bootstrap'" in code
     assert f"image='{IMAGE}'" in code
     assert f"'commit:{SHA}'" in code
     assert "execution_timeout=timedelta(minutes=30)" in code

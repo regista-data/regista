@@ -58,7 +58,7 @@ def test_multiple_job_types_message_matches_subject(tmp_path):
     make_python(tmp_path)
     (tmp_path / "dbt_project.yml").touch()
     expected = (
-        "kraken: 2 types détectés (dbt, python) — "
+        "regista: 2 types détectés (dbt, python) — "
         "un dépôt doit correspondre à exactement un type."
     )
     with pytest.raises(ValueError) as error:
