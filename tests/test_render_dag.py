@@ -80,9 +80,9 @@ def test_invalid_manifests(manifest):
 
 
 def test_dag_is_valid_python_and_pins_image():
-    code = render(BASE, "kraken-bootstrap", IMAGE, SHA)
+    code = render(BASE, "regista-bootstrap", IMAGE, SHA)
     ast.parse(code)
-    assert "dag_id='kraken-bootstrap'" in code
+    assert "dag_id='regista-bootstrap'" in code
     assert f"image='{IMAGE}'" in code
     assert f"'commit:{SHA}'" in code
     assert "execution_timeout=timedelta(minutes=30)" in code
@@ -93,7 +93,7 @@ def test_dag_is_valid_python_and_pins_image():
     "image",
     [
         f"ghcr.io/org/job:{SHA}",  # pas de digest
-        f"ghcr.io/org/job@{DIGEST}",  # pas de tag SHA (sujet p.9)
+        f"ghcr.io/org/job@{DIGEST}",  # pas de tag SHA
         f"ghcr.io/org/job:latest@{DIGEST}",  # tag qui n'est pas le commit
         f"ghcr.io/Org/job:{SHA}@{DIGEST}",  # majuscules refusées par GHCR
     ],

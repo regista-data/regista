@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/regista-data/regista/v1/schema/regista.schema.json",
   "title": "Manifeste Regista (regista.yml)",
-  "description": "Décrit comment un job est planifié dans Airflow. Voir le sujet, page Manifeste.",
+  "description": "Décrit comment un job est planifié dans Airflow.",
   "type": "object",
   "required": ["schedule"],
   "additionalProperties": false,

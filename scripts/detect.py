@@ -1,4 +1,4 @@
-"""Détecte le type d'un dépôt de job Kraken : dbt, notebook ou python (sujet p.5).
+"""Détecte le type d'un dépôt de job Regista : dbt, notebook ou python.
 
 Usage : python scripts/detect.py <chemin_du_depot>
 
@@ -19,29 +19,36 @@ JOB_TYPES = {
 }
 
 NO_TYPE = (
-    "kraken: aucun type détecté — il faut à la racine dbt_project.yml (dbt), "
+    "regista: aucun type détecté - il faut à la racine dbt_project.yml (dbt), "
     "main.ipynb (notebook) ou requirements.txt + app/main.py (python)."
 )
 
 
+def has_all_files(context: Path, required_files: list[str]) -> bool:
+    """Vrai si chaque fichier requis existe dans le dépôt."""
+    for file in required_files:
+        if not (context / file).is_file():
+            return False
+    return True
+
+
 def detect_job_type(context: Path) -> str:
     if not context.is_dir():
-        raise ValueError(f"kraken: le contexte n'est pas un répertoire valide : {context}")
+        raise ValueError(f"regista: le contexte n'est pas un répertoire valide : {context}")
 
-    detected = [
-        job_type
-        for job_type, required_files in JOB_TYPES.items()
-        if all((context / file).is_file() for file in required_files)
-    ]
+    detected = []
+    for job_type, required_files in JOB_TYPES.items():
+        if has_all_files(context, required_files):
+            detected.append(job_type)
 
     if len(detected) == 0:
         raise ValueError(NO_TYPE)
 
     if len(detected) > 1:
-        # Format du sujet p.5 :
-        # kraken: 2 types détectés (dbt, python) — un dépôt doit correspondre à exactement un type.
+        # Exemple :
+        # regista: 2 types détectés (dbt, python) — un dépôt doit correspondre à exactement un type.
         raise ValueError(
-            f"kraken: {len(detected)} types détectés ({', '.join(detected)}) — "
+            f"regista: {len(detected)} types détectés ({', '.join(detected)}) — "
             "un dépôt doit correspondre à exactement un type."
         )
 
@@ -49,7 +56,7 @@ def detect_job_type(context: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Détecte le type d'un dépôt Kraken.")
+    parser = argparse.ArgumentParser(description="Détecte le type d'un dépôt Regista.")
     parser.add_argument("context", type=Path, help="Chemin vers la racine du dépôt à analyser.")
     args = parser.parse_args()
 

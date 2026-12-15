@@ -1,4 +1,4 @@
-# Airflow local de Kraken (sujet p.9) : git-sync du dépôt deployments, DockerOperator.
+# Airflow local de Regista : git-sync du dépôt deployments, DockerOperator.
 #
 #   cd airflow && docker compose up -d --build      → http://localhost:8080
 #
@@ -11,7 +11,7 @@ services:
   git-sync:
     image: registry.k8s.io/git-sync/git-sync:v4.5.0
     environment:
-      GITSYNC_REPO: https://github.com/efrei-m2-kraken-bill-carel-hatim/deployments
+      GITSYNC_REPO: https://github.com/regista-data/deployments
       GITSYNC_REF: main
       GITSYNC_PERIOD: 30s
       GITSYNC_ROOT: /git
